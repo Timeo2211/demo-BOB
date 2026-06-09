@@ -1,0 +1,82 @@
+[
+  {
+    "id": "c001",
+    "nom": "Sophie Martin",
+    "agenceId": "henin-beaumont",
+    "email": "sophie.martin@bobcrm.fr",
+    "telephone": "+33 6 11 22 33 44",
+    "dateEntree": "2022-03-15",
+    "noteOpinionSysteme": 4.5,
+    "scale": 1.0
+  },
+  {
+    "id": "c002",
+    "nom": "Lucas Dubois",
+    "agenceId": "henin-beaumont",
+    "email": "lucas.dubois@bobcrm.fr",
+    "telephone": "+33 6 22 33 44 55",
+    "dateEntree": "2023-09-01",
+    "noteOpinionSysteme": 3.8,
+    "scale": 0.6
+  },
+  {
+    "id": "c003",
+    "nom": "Marie Lefèvre",
+    "agenceId": "arras",
+    "email": "marie.lefevre@bobcrm.fr",
+    "telephone": "+33 6 33 44 55 66",
+    "dateEntree": "2021-06-10",
+    "noteOpinionSysteme": 4.7,
+    "scale": 1.1
+  },
+  {
+    "id": "c004",
+    "nom": "Paul Bernard",
+    "agenceId": "arras",
+    "email": "paul.bernard@bobcrm.fr",
+    "telephone": "+33 6 44 55 66 77",
+    "dateEntree": "2024-01-20",
+    "noteOpinionSysteme": 3.4,
+    "scale": 0.5
+  },
+  {
+    "id": "c005",
+    "nom": "Julie Moreau",
+    "agenceId": "lens",
+    "email": "julie.moreau@bobcrm.fr",
+    "telephone": "+33 6 55 66 77 88",
+    "dateEntree": "2023-04-12",
+    "noteOpinionSysteme": 4.2,
+    "scale": 0.75
+  },
+  {
+    "id": "c006",
+    "nom": "Thomas Petit",
+    "agenceId": "lens",
+    "email": "thomas.petit@bobcrm.fr",
+    "telephone": "+33 6 66 77 88 99",
+    "dateEntree": "2025-02-03",
+    "noteOpinionSysteme": 3.6,
+    "scale": 0.45
+  },
+  {
+    "id": "c007",
+    "nom": "Camille Roux",
+    "agenceId": "douai",
+    "email": "camille.roux@bobcrm.fr",
+    "telephone": "+33 6 77 88 99 00",
+    "dateEntree": "2022-11-08",
+    "noteOpinionSysteme": 4.1,
+    "scale": 0.8
+  },
+  {
+    "id": "c008",
+    "nom": "Antoine Garcia",
+    "agenceId": "hesdin",
+    "email": "antoine.garcia@bobcrm.fr",
+    "telephone": "+33 6 88 99 00 11",
+    "dateEntree": "2024-07-22",
+    "noteOpinionSysteme": 3.9,
+    "scale": 0.55
+  }
+]

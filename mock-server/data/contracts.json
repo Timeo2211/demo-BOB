@@ -1,0 +1,74 @@
+[
+  {
+    "id": 101,
+    "customerId": 1,
+    "title": "Maintenance annuelle",
+    "amount": 4800,
+    "status": "actif",
+    "startDate": "2025-01-01",
+    "endDate": "2025-12-31"
+  },
+  {
+    "id": 102,
+    "customerId": 2,
+    "title": "Abonnement premium",
+    "amount": 1200,
+    "status": "actif",
+    "startDate": "2025-06-01",
+    "endDate": "2026-05-31"
+  },
+  {
+    "id": 103,
+    "customerId": 3,
+    "title": "Développement sur mesure",
+    "amount": 12500,
+    "status": "en_attente",
+    "startDate": "2026-07-01",
+    "endDate": "2026-12-31"
+  },
+  {
+    "id": 104,
+    "customerId": 5,
+    "title": "Support technique",
+    "amount": 2400,
+    "status": "actif",
+    "startDate": "2026-01-01",
+    "endDate": "2026-12-31"
+  },
+  {
+    "id": 105,
+    "customerId": 6,
+    "title": "Maintenance trimestrielle",
+    "amount": 1800,
+    "status": "expire",
+    "startDate": "2024-01-01",
+    "endDate": "2024-12-31"
+  },
+  {
+    "id": 106,
+    "customerId": 7,
+    "title": "Pack démarrage",
+    "amount": 900,
+    "status": "actif",
+    "startDate": "2025-09-01",
+    "endDate": "2026-08-31"
+  },
+  {
+    "id": 107,
+    "customerId": 8,
+    "title": "Maintenance annuelle",
+    "amount": 3600,
+    "status": "actif",
+    "startDate": "2025-03-01",
+    "endDate": "2026-02-28"
+  },
+  {
+    "id": 108,
+    "customerId": 10,
+    "title": "Audit technique",
+    "amount": 2200,
+    "status": "actif",
+    "startDate": "2026-05-15",
+    "endDate": "2026-08-15"
+  }
+]

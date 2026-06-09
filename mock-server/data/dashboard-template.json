@@ -1,0 +1,202 @@
+{
+  "meta": {
+    "conseiller": null,
+    "conseillerId": null,
+    "agence": null,
+    "agenceId": null,
+    "periode": {
+      "debut": "2026-01-01",
+      "fin": "2026-05-31"
+    },
+    "noteOpinionSysteme": null,
+    "devise": "EUR"
+  },
+
+  "ca": {
+    "enregistreHT": 31700,
+    "annuleHT": 4500,
+    "reelHT": 27200,
+    "previsionnelHT": 22000,
+    "encaisseHT": 18500,
+    "aEncaisserHT": 3500,
+    "objectifHT": 40000
+  },
+
+  "kpi": {
+    "proprietaires": {
+      "actionCo": 68,
+      "contacts": 32,
+      "estimations": 42,
+      "tauxTransformation": 76,
+      "mandats": 32
+    },
+    "acquereurs": {
+      "actionCo": 64,
+      "contacts": 52,
+      "visites": 30,
+      "tauxTransformation": 27,
+      "offres": 12,
+      "ventes": 8
+    }
+  },
+
+  "actionCommerciale": {
+    "prospection": [
+      { "label": "Prospection ciblée", "valeur": 6 },
+      { "label": "Prospection collective", "valeur": 6 },
+      { "label": "Pose panneau", "valeur": 7 },
+      { "label": "Autres", "valeur": 6 }
+    ],
+    "proprietaires": [
+      { "label": "Estimation", "valeur": 42 },
+      { "label": "Réitération notaire", "valeur": 5 },
+      { "label": "Mandat", "valeur": 5 },
+      { "label": "Bilan de commercialisation", "valeur": 7 },
+      { "label": "Relance propriétaire", "valeur": 9 }
+    ],
+    "acquereurs": [
+      { "label": "Visite", "valeur": 30 },
+      { "label": "Découverte", "valeur": 13 },
+      { "label": "Relance", "valeur": 9 },
+      { "label": "RDV téléphonique", "valeur": 8 },
+      { "label": "Signature compromis", "valeur": 4 }
+    ],
+    "locataires": []
+  },
+
+  "contacts": {
+    "proprietaires": [
+      { "source": "LeBonCoin", "valeur": 12 },
+      { "source": "SeLoger", "valeur": 7 },
+      { "source": "Marketplace", "valeur": 9 },
+      { "source": "Le Figaro", "valeur": 3 },
+      { "source": "Autres", "valeur": 1 }
+    ],
+    "acquereurs": [
+      { "source": "LeBonCoin", "valeur": 21 },
+      { "source": "SeLoger", "valeur": 13 },
+      { "source": "Marketplace", "valeur": 10 },
+      { "source": "Autres", "valeur": 8 }
+    ]
+  },
+
+  "estimationProvenance": [
+    { "type": "Recommandation", "valeur": 7 },
+    { "type": "SPT", "valeur": 3 },
+    { "type": "Terrain", "valeur": 6 }
+  ],
+
+  "rapportEstimationMandat": {
+    "tauxTransformation": 76,
+    "parMois": [
+      { "mois": "janvier", "estimation": 5, "mandat": 2 },
+      { "mois": "février", "estimation": 6, "mandat": 4 },
+      { "mois": "mars", "estimation": 5, "mandat": 5 },
+      { "mois": "avril", "estimation": 3, "mandat": 1 },
+      { "mois": "mai", "estimation": 0, "mandat": 0 }
+    ]
+  },
+
+  "mandats": {
+    "parType": [
+      { "type": "OXY DIAG", "valeur": 8 },
+      { "type": "OXYRENOV", "valeur": 5 },
+      { "type": "OXYCOM", "valeur": 3 },
+      { "type": "OXYCLUB", "valeur": 1 },
+      { "type": "SIMPLE", "valeur": 11 },
+      { "type": "MANDAT À VENIR", "valeur": 4 }
+    ],
+    "autres": [
+      { "type": "Mandat de gestion", "valeur": 0 },
+      { "type": "Mandat de location Oxygène", "valeur": 0 },
+      { "type": "Mandat simple de location", "valeur": 0 }
+    ],
+    "honorairesPotentielsHT": 28100
+  },
+
+  "ancienneteMandats": {
+    "enCours": [
+      { "tranche": "Moins de 10 jours", "valeur": 17 },
+      { "tranche": "Entre 10 et 20 jours", "valeur": 5 },
+      { "tranche": "Entre 20 et 30 jours", "valeur": 6 },
+      { "tranche": "1 mois", "valeur": 4 },
+      { "tranche": "2 mois", "valeur": 2 },
+      { "tranche": "3 mois et +", "valeur": 4 }
+    ],
+    "vendus": [
+      { "tranche": "Moins de 10 jours", "valeur": 6 },
+      { "tranche": "Entre 10 et 20 jours", "valeur": 4 },
+      { "tranche": "Entre 20 et 30 jours", "valeur": 3 },
+      { "tranche": "1 mois", "valeur": 8 },
+      { "tranche": "2 mois", "valeur": 2 },
+      { "tranche": "3 mois et +", "valeur": 1 }
+    ]
+  },
+
+  "rapportVisiteMandat": {
+    "moyenneVisiteParMandat": 6.2,
+    "parMois": [
+      { "mois": "janvier", "mandat": 3, "visite": 7 },
+      { "mois": "février", "mandat": 6, "visite": 8 },
+      { "mois": "mars", "mandat": 2, "visite": 6 },
+      { "mois": "avril", "mandat": 6, "visite": 4 },
+      { "mois": "mai", "mandat": 1, "visite": 6 }
+    ]
+  },
+
+  "compromis": {
+    "position": [
+      { "type": "Compromis entrée/sortie", "valeur": 6 },
+      { "type": "Compromis rentrée", "valeur": 4 },
+      { "type": "Compromis sortie", "valeur": 8 }
+    ],
+    "interAgence": [
+      { "agence": "Hénin-Beaumont", "valeur": 8 },
+      { "agence": "Arras", "valeur": 6 },
+      { "agence": "Lens", "valeur": 9 },
+      { "agence": "Douai", "valeur": 2 },
+      { "agence": "Hesdin", "valeur": 1 }
+    ]
+  },
+
+  "sourceCA": [
+    { "source": "Transaction", "montant": 8700 },
+    { "source": "Location", "montant": 21000 },
+    { "source": "Chargée de travaux", "montant": 2000 }
+  ],
+
+  "bonVisiteQuestionnaire": {
+    "visites": 50,
+    "bonDeVisite": 42,
+    "questionnaire": 24,
+    "tauxBonVisite": 84,
+    "tauxQuestionnaire": 48
+  },
+
+  "affaires": {
+    "signees": 8,
+    "annulees": 2,
+    "conditionsLevees": 6,
+    "encaissees": 3,
+    "baux": 5
+  },
+
+  "affairesAnnuleesMotif": [
+    { "motif": "SRU", "valeur": 7 },
+    { "motif": "Refus de prêt", "valeur": 5 },
+    { "motif": "Conditions reventes", "valeur": 1 },
+    { "motif": "Autres", "valeur": 1 }
+  ],
+
+  "funnelCommercial": [
+    { "etape": "Action co prospection", "valeur": 25 },
+    { "etape": "Estimation", "valeur": 42 },
+    { "etape": "Mandat", "valeur": 32 },
+    { "etape": "Visites", "valeur": 30 },
+    { "etape": "Offres", "valeur": 12 },
+    { "etape": "Ventes", "valeur": 5 },
+    { "etape": "Compromis", "valeur": 18 }
+  ],
+
+  "_note": "Le bloc 'recap' (conseiller / agence / générale) est calculé par l'API selon le scope demandé."
+}

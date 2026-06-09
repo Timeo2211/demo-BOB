@@ -1,0 +1,42 @@
+[
+  {
+    "id": "henin-beaumont",
+    "nom": "Hénin-Beaumont",
+    "ville": "Hénin-Beaumont",
+    "codePostal": "62110",
+    "responsable": "Jean Durand",
+    "telephone": "+33 3 21 20 30 40"
+  },
+  {
+    "id": "arras",
+    "nom": "Arras",
+    "ville": "Arras",
+    "codePostal": "62000",
+    "responsable": "Élodie Caron",
+    "telephone": "+33 3 21 21 41 51"
+  },
+  {
+    "id": "lens",
+    "nom": "Lens",
+    "ville": "Lens",
+    "codePostal": "62300",
+    "responsable": "Karim Belkacem",
+    "telephone": "+33 3 21 22 52 62"
+  },
+  {
+    "id": "douai",
+    "nom": "Douai",
+    "ville": "Douai",
+    "codePostal": "59500",
+    "responsable": "Nathalie Renard",
+    "telephone": "+33 3 27 23 63 73"
+  },
+  {
+    "id": "hesdin",
+    "nom": "Hesdin",
+    "ville": "Hesdin",
+    "codePostal": "62140",
+    "responsable": "Vincent Lemaire",
+    "telephone": "+33 3 21 24 74 84"
+  }
+]

@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+*.local
+
+# Variables d'environnement (contiennent l'URL/le token de l'API)
+.env
+
+# Système
+.DS_Store
+*.log

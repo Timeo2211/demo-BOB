@@ -1,0 +1,92 @@
+[
+  {
+    "id": 1,
+    "name": "Société Dupont",
+    "email": "contact@dupont.fr",
+    "phone": "+33 1 23 45 67 89",
+    "city": "Paris",
+    "status": "actif",
+    "createdAt": "2024-03-12"
+  },
+  {
+    "id": 2,
+    "name": "Boulangerie Martin",
+    "email": "info@boulangerie-martin.fr",
+    "phone": "+33 4 78 12 34 56",
+    "city": "Lyon",
+    "status": "actif",
+    "createdAt": "2024-05-21"
+  },
+  {
+    "id": 3,
+    "name": "Tech Solutions SAS",
+    "email": "hello@techsolutions.fr",
+    "phone": "+33 4 91 23 45 67",
+    "city": "Marseille",
+    "status": "actif",
+    "createdAt": "2024-07-08"
+  },
+  {
+    "id": 4,
+    "name": "Cabinet Lefèvre",
+    "email": "contact@cabinet-lefevre.fr",
+    "phone": "+33 5 61 23 45 67",
+    "city": "Toulouse",
+    "status": "prospect",
+    "createdAt": "2025-01-15"
+  },
+  {
+    "id": 5,
+    "name": "Restaurant Le Gourmet",
+    "email": "resa@legourmet.fr",
+    "phone": "+33 4 93 23 45 67",
+    "city": "Nice",
+    "status": "actif",
+    "createdAt": "2024-09-02"
+  },
+  {
+    "id": 6,
+    "name": "Imprimerie Bernard",
+    "email": "devis@imprimerie-bernard.fr",
+    "phone": "+33 5 56 23 45 67",
+    "city": "Bordeaux",
+    "status": "inactif",
+    "createdAt": "2023-11-18"
+  },
+  {
+    "id": 7,
+    "name": "Garage Moreau",
+    "email": "contact@garage-moreau.fr",
+    "phone": "+33 3 20 23 45 67",
+    "city": "Lille",
+    "status": "actif",
+    "createdAt": "2024-04-30"
+  },
+  {
+    "id": 8,
+    "name": "Pharmacie Petit",
+    "email": "pharma.petit@orange.fr",
+    "phone": "+33 2 40 23 45 67",
+    "city": "Nantes",
+    "status": "actif",
+    "createdAt": "2024-10-11"
+  },
+  {
+    "id": 9,
+    "name": "Studio Rousseau",
+    "email": "studio@rousseau-design.fr",
+    "phone": "+33 3 88 23 45 67",
+    "city": "Strasbourg",
+    "status": "prospect",
+    "createdAt": "2026-02-04"
+  },
+  {
+    "id": 10,
+    "name": "Atelier Girard",
+    "email": "atelier.girard@gmail.com",
+    "phone": "+33 4 67 23 45 67",
+    "city": "Montpellier",
+    "status": "actif",
+    "createdAt": "2025-08-19"
+  }
+]
