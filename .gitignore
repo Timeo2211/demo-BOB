@@ -9,3 +9,6 @@ dist-ssr
 # Système
 .DS_Store
 *.log
+
+# Outils locaux
+.claude
