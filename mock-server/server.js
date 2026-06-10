@@ -440,31 +440,35 @@ function buildRecap(allDashboards, dashboard, scope) {
     estimations: d.kpi.proprietaires.estimations,
     mandats: d.kpi.proprietaires.mandats,
     ventes: d.kpi.acquereurs.ventes,
-    ca: d.ca.enregistreHT,
   })
 
   const globalAgg = aggregateDashboards(allDashboards, { scope: 'global' })
+  const reseaux = {
+    ...summarize(globalAgg),
+    nbConseillers: allDashboards.length,
+  }
 
   if (scope.scope === 'conseiller') {
     const agenceList = allDashboards.filter((d) => d.meta.agenceId === dashboard.meta.agenceId)
     const agenceAgg = aggregateDashboards(agenceList, { scope: 'agence' })
     return {
-      conseiller: summarize(dashboard),
-      agence: summarize(agenceAgg),
-      generale: summarize(globalAgg),
+      conseiller: { ...summarize(dashboard), nbConseillers: 1 },
+      agence: { ...summarize(agenceAgg), nbConseillers: agenceList.length },
+      reseaux,
     }
   }
   if (scope.scope === 'agence') {
+    const agenceList = allDashboards.filter((d) => d.meta.agenceId === dashboard.meta.agenceId)
     return {
       conseiller: null,
-      agence: summarize(dashboard),
-      generale: summarize(globalAgg),
+      agence: { ...summarize(dashboard), nbConseillers: agenceList.length },
+      reseaux,
     }
   }
   return {
     conseiller: null,
     agence: null,
-    generale: summarize(dashboard),
+    reseaux,
   }
 }
 
@@ -529,14 +533,28 @@ app.get('/api/dashboard', (req, res) => {
       agence: ag?.nom,
       nbConseillers: selected.length,
     }
-    dashboard = aggregateDashboards(selected, { ...selected[0].meta, ...scope })
+    dashboard = aggregateDashboards(selected, {
+      ...selected[0].meta,
+      conseiller: null,
+      conseillerId: null,
+      noteOpinionSysteme: null,
+      ...scope,
+    })
   } else {
     scope = {
       scope: 'global',
       nbAgences: agences.length,
       nbConseillers: all.length,
     }
-    dashboard = aggregateDashboards(all, { ...all[0].meta, ...scope })
+    dashboard = aggregateDashboards(all, {
+      ...all[0].meta,
+      conseiller: null,
+      conseillerId: null,
+      agence: null,
+      agenceId: null,
+      noteOpinionSysteme: null,
+      ...scope,
+    })
   }
 
   dashboard.recap = buildRecap(all, dashboard, scope)

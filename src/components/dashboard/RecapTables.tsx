@@ -1,27 +1,96 @@
 import type { LucideIcon } from 'lucide-react'
-import { Building2, Globe2, User } from 'lucide-react'
+import {
+  Building2,
+  Globe2,
+  TrendingDown,
+  TrendingUp,
+  User,
+} from 'lucide-react'
 import type { RecapRow } from '../../types'
-import { formatEUR, formatNumber } from '../../lib/format'
+import { formatNumber } from '../../lib/format'
 
 interface Props {
   recap: {
     conseiller: RecapRow | null
     agence: RecapRow | null
-    generale: RecapRow | null
+    reseaux: RecapRow
   }
 }
+
+// ---------- Logique de comparaison ----------
+// On compare la performance par conseiller :
+//   - Conseiller : sa valeur brute (= moyenne pour 1 conseiller)
+//   - Agence     : agence.valeur / agence.nbConseillers
+//   - Réseau     : reseaux.valeur / reseaux.nbConseillers
+// Le code couleur du conseiller est par rapport à la moyenne du réseau.
+
+function perConseiller(row: RecapRow | null, metric: keyof Omit<RecapRow, 'nbConseillers'>): number {
+  if (!row || row.nbConseillers === 0) return 0
+  return row[metric] / row.nbConseillers
+}
+
+function colorClass(value: number, reference: number): {
+  bg: string
+  text: string
+  icon: LucideIcon
+  label: string
+} {
+  if (reference === 0) {
+    return { bg: 'bg-slate-50', text: 'text-slate-500', icon: TrendingUp, label: '—' }
+  }
+  const ratio = value / reference
+  if (ratio >= 1) {
+    return {
+      bg: 'bg-emerald-50',
+      text: 'text-emerald-700',
+      icon: TrendingUp,
+      label: `+${Math.round((ratio - 1) * 100)}%`,
+    }
+  }
+  if (ratio >= 0.75) {
+    return {
+      bg: 'bg-amber-50',
+      text: 'text-amber-700',
+      icon: TrendingDown,
+      label: `${Math.round((ratio - 1) * 100)}%`,
+    }
+  }
+  return {
+    bg: 'bg-rose-50',
+    text: 'text-rose-700',
+    icon: TrendingDown,
+    label: `${Math.round((ratio - 1) * 100)}%`,
+  }
+}
+
+const METRICS: { key: keyof Omit<RecapRow, 'nbConseillers'>; label: string }[] = [
+  { key: 'estimations', label: 'Estimations' },
+  { key: 'mandats', label: 'Mandats' },
+  { key: 'ventes', label: 'Ventes' },
+]
 
 interface CardProps {
   title: string
   icon: LucideIcon
   gradient: string
   row: RecapRow | null
+  reseauxRow: RecapRow
+  showComparison: boolean
 }
 
-function RecapCard({ title, icon: Icon, gradient, row }: CardProps) {
+function RecapCard({
+  title,
+  icon: Icon,
+  gradient,
+  row,
+  reseauxRow,
+  showComparison,
+}: CardProps) {
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5">
-      <div className={`flex items-center justify-between bg-gradient-to-r ${gradient} px-5 py-3 text-white`}>
+      <div
+        className={`flex items-center justify-between bg-gradient-to-r ${gradient} px-5 py-3 text-white`}
+      >
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/20">
             <Icon className="h-4 w-4" />
@@ -30,43 +99,48 @@ function RecapCard({ title, icon: Icon, gradient, row }: CardProps) {
             {title}
           </h3>
         </div>
+        {row && (
+          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
+            {row.nbConseillers} {row.nbConseillers === 1 ? 'conseiller' : 'conseillers'}
+          </span>
+        )}
       </div>
 
       {row ? (
-        <div className="grid grid-cols-2 gap-px bg-slate-100">
-          <Stat label="Estimations" value={formatNumber(row.estimations)} />
-          <Stat label="Mandats" value={formatNumber(row.mandats)} />
-          <Stat label="Ventes" value={formatNumber(row.ventes)} />
-          <Stat label="CA" value={formatEUR(row.ca)} small />
+        <div className="grid grid-cols-3 gap-px bg-slate-100">
+          {METRICS.map((m) => {
+            const value = row[m.key]
+            const valuePerConseiller = perConseiller(row, m.key)
+            const reseauxPerConseiller = perConseiller(reseauxRow, m.key)
+            const color = showComparison
+              ? colorClass(valuePerConseiller, reseauxPerConseiller)
+              : null
+            return (
+              <div key={m.key} className="relative bg-white px-3 py-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {m.label}
+                </p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums text-slate-900">
+                  {formatNumber(value)}
+                </p>
+                {color && (
+                  <div
+                    className={`mt-1 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${color.bg} ${color.text}`}
+                    title={`vs moyenne réseau (${reseauxPerConseiller.toFixed(1)}/conseiller)`}
+                  >
+                    <color.icon className="h-2.5 w-2.5" />
+                    {color.label}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
       ) : (
         <p className="px-5 py-8 text-center text-sm italic text-slate-400">
           Non applicable au scope actuel
         </p>
       )}
-    </div>
-  )
-}
-
-function Stat({
-  label,
-  value,
-  small,
-}: {
-  label: string
-  value: string
-  small?: boolean
-}) {
-  return (
-    <div className="bg-white px-4 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-        {label}
-      </p>
-      <p
-        className={`mt-0.5 font-bold text-slate-900 ${small ? 'text-sm' : 'text-xl'}`}
-      >
-        {value}
-      </p>
     </div>
   )
 }
@@ -79,18 +153,24 @@ export default function RecapTables({ recap }: Props) {
         icon={User}
         gradient="from-indigo-600 to-indigo-500"
         row={recap.conseiller}
+        reseauxRow={recap.reseaux}
+        showComparison
       />
       <RecapCard
         title="Agence"
         icon={Building2}
         gradient="from-emerald-600 to-emerald-500"
         row={recap.agence}
+        reseauxRow={recap.reseaux}
+        showComparison
       />
       <RecapCard
-        title="Global"
+        title="Réseau"
         icon={Globe2}
         gradient="from-amber-600 to-amber-500"
-        row={recap.generale}
+        row={recap.reseaux}
+        reseauxRow={recap.reseaux}
+        showComparison={false}
       />
     </div>
   )

@@ -40,8 +40,10 @@ export interface KpiProprietaires {
   actionCo: number
   contacts: number
   estimations: number
+  estimationsObjectif: number
   tauxTransformation: number
   mandats: number
+  mandatsObjectif: number
 }
 
 export interface KpiAcquereurs {
@@ -90,7 +92,7 @@ export interface RecapRow {
   estimations: number
   mandats: number
   ventes: number
-  ca: number
+  nbConseillers: number
 }
 
 export interface Dashboard {
@@ -161,6 +163,6 @@ export interface Dashboard {
   recap: {
     conseiller: RecapRow | null
     agence: RecapRow | null
-    generale: RecapRow | null
+    reseaux: RecapRow
   }
 }

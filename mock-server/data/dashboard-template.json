@@ -27,8 +27,10 @@
       "actionCo": 68,
       "contacts": 32,
       "estimations": 42,
+      "estimationsObjectif": 50,
       "tauxTransformation": 76,
-      "mandats": 32
+      "mandats": 32,
+      "mandatsObjectif": 40
     },
     "acquereurs": {
       "actionCo": 64,
@@ -189,13 +191,13 @@
   ],
 
   "funnelCommercial": [
-    { "etape": "Action co prospection", "valeur": 25 },
+    { "etape": "Action de prospection", "valeur": 65 },
     { "etape": "Estimation", "valeur": 42 },
     { "etape": "Mandat", "valeur": 32 },
-    { "etape": "Visites", "valeur": 30 },
+    { "etape": "Visite", "valeur": 30 },
     { "etape": "Offres", "valeur": 12 },
-    { "etape": "Ventes", "valeur": 5 },
-    { "etape": "Compromis", "valeur": 18 }
+    { "etape": "Ventes", "valeur": 8 },
+    { "etape": "Réitération", "valeur": 5 }
   ],
 
   "_note": "Le bloc 'recap' (conseiller / agence / générale) est calculé par l'API selon le scope demandé."

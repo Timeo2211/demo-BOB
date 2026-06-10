@@ -15,7 +15,6 @@ import RecapTables from '../components/dashboard/RecapTables'
 import KpiDetailModal, {
   type KpiKey,
 } from '../components/dashboard/KpiDetailModal'
-import CaDetailModal from '../components/dashboard/CaDetailModal'
 
 export default function DashboardPage() {
   const [agenceId, setAgenceId] = useState<string>('')
@@ -24,7 +23,6 @@ export default function DashboardPage() {
   const [dateFin, setDateFin] = useState<string>('')
   const [openKpi, setOpenKpi] = useState<KpiKey | null>(null)
   const [openKpiIcon, setOpenKpiIcon] = useState<LucideIcon | null>(null)
-  const [caDetailOpen, setCaDetailOpen] = useState(false)
 
   // Trois slots de graphiques configurables individuellement (data + forme).
   const [chartA, setChartA] = useState<ChartKey>('estimation-mandat')
@@ -125,11 +123,7 @@ export default function DashboardPage() {
       {/* Section : KPIs (2/3) + Funnel (1/3) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <KpiGrid
-            dashboard={d}
-            onSelect={handleKpiSelect}
-            onCaDetail={() => setCaDetailOpen(true)}
-          />
+          <KpiGrid dashboard={d} onSelect={handleKpiSelect} />
         </div>
         <div className="lg:col-span-1">
           <FunnelCommercial data={d.funnelCommercial} />
@@ -198,11 +192,6 @@ export default function DashboardPage() {
         onClose={() => setOpenKpi(null)}
       />
 
-      <CaDetailModal
-        open={caDetailOpen}
-        dashboard={d}
-        onClose={() => setCaDetailOpen(false)}
-      />
     </div>
   )
 }

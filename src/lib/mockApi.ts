@@ -422,10 +422,13 @@ function buildRecap(allDashboards: any[], dashboard: any, scope: any): any {
     estimations: d.kpi.proprietaires.estimations,
     mandats: d.kpi.proprietaires.mandats,
     ventes: d.kpi.acquereurs.ventes,
-    ca: d.ca.enregistreHT,
   })
 
   const globalAgg = aggregateDashboards(allDashboards, { scope: 'global' })
+  const reseaux = {
+    ...summarize(globalAgg),
+    nbConseillers: allDashboards.length,
+  }
 
   if (scope.scope === 'conseiller') {
     const agenceList = allDashboards.filter(
@@ -433,22 +436,25 @@ function buildRecap(allDashboards: any[], dashboard: any, scope: any): any {
     )
     const agenceAgg = aggregateDashboards(agenceList, { scope: 'agence' })
     return {
-      conseiller: summarize(dashboard),
-      agence: summarize(agenceAgg),
-      generale: summarize(globalAgg),
+      conseiller: { ...summarize(dashboard), nbConseillers: 1 },
+      agence: { ...summarize(agenceAgg), nbConseillers: agenceList.length },
+      reseaux,
     }
   }
   if (scope.scope === 'agence') {
+    const agenceList = allDashboards.filter(
+      (d) => d.meta.agenceId === dashboard.meta.agenceId,
+    )
     return {
       conseiller: null,
-      agence: summarize(dashboard),
-      generale: summarize(globalAgg),
+      agence: { ...summarize(dashboard), nbConseillers: agenceList.length },
+      reseaux,
     }
   }
   return {
     conseiller: null,
     agence: null,
-    generale: summarize(dashboard),
+    reseaux,
   }
 }
 
@@ -486,14 +492,30 @@ function getDashboard(opts: DashboardOpts): Dashboard {
       agence: ag?.nom,
       nbConseillers: selected.length,
     }
-    dashboard = aggregateDashboards(selected, { ...selected[0].meta, ...scope })
+    // On efface explicitement le nom du conseiller pour ne pas hériter du premier de l'agence.
+    dashboard = aggregateDashboards(selected, {
+      ...selected[0].meta,
+      conseiller: null,
+      conseillerId: null,
+      noteOpinionSysteme: null,
+      ...scope,
+    })
   } else {
     scope = {
       scope: 'global',
       nbAgences: AGENCES.length,
       nbConseillers: all.length,
     }
-    dashboard = aggregateDashboards(all, { ...all[0].meta, ...scope })
+    // Pareil : on remet tout à null pour la vue globale.
+    dashboard = aggregateDashboards(all, {
+      ...all[0].meta,
+      conseiller: null,
+      conseillerId: null,
+      agence: null,
+      agenceId: null,
+      noteOpinionSysteme: null,
+      ...scope,
+    })
   }
 
   dashboard.recap = buildRecap(all, dashboard, scope)

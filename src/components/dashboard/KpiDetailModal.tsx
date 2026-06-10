@@ -271,28 +271,41 @@ function renderDetail(key: KpiKey, d: Dashboard): Detail {
           </div>
         ),
       }
-    case 'acq-taux':
+    case 'acq-taux': {
+      const visites = d.kpi.acquereurs.visites
+      const offres = d.kpi.acquereurs.offres
+      const ventes = d.kpi.acquereurs.ventes
+      const tauxOffres = visites > 0 ? Math.round((offres / visites) * 100) : 0
+      const tauxVentes = visites > 0 ? Math.round((ventes / visites) * 100) : 0
       return {
         title: 'Taux de transformation — Acquéreurs',
-        subtitle: `${formatPct(d.kpi.acquereurs.tauxTransformation)} · ratio ventes / visites`,
+        subtitle: 'Offres et ventes rapportées aux visites',
         content: (
-          <div className="space-y-6">
-            <SubTitle>Jauge du taux</SubTitle>
-            <Gauge
-              value={d.kpi.acquereurs.tauxTransformation}
-              color="#6366f1"
-            />
-            <SubTitle>Pipeline Visites → Offres → Ventes</SubTitle>
-            <RadialChart
-              data={[
-                { name: 'Visites', value: d.kpi.acquereurs.visites },
-                { name: 'Offres', value: d.kpi.acquereurs.offres },
-                { name: 'Ventes', value: d.kpi.acquereurs.ventes },
-              ]}
-            />
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-3">
+              <SubTitle>Offres / Visites</SubTitle>
+              <Gauge value={tauxOffres} color="#f59e0b" />
+              <p className="text-center text-sm font-medium text-slate-600">
+                <span className="font-bold text-slate-900">{offres}</span> offres
+                {' '}sur{' '}
+                <span className="font-bold text-slate-900">{visites}</span>{' '}
+                visites
+              </p>
+            </div>
+            <div className="space-y-3">
+              <SubTitle>Ventes / Visites</SubTitle>
+              <Gauge value={tauxVentes} color="#10b981" />
+              <p className="text-center text-sm font-medium text-slate-600">
+                <span className="font-bold text-slate-900">{ventes}</span> ventes
+                {' '}sur{' '}
+                <span className="font-bold text-slate-900">{visites}</span>{' '}
+                visites
+              </p>
+            </div>
           </div>
         ),
       }
+    }
     case 'acq-offres':
       return {
         title: 'Offres → Compromis',

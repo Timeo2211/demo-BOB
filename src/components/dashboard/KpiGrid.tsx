@@ -5,15 +5,15 @@ import {
   Eye,
   FileSignature,
   HandCoins,
+  Home,
   Megaphone,
-  PhoneCall,
   Sparkles,
   Target,
+  UserSearch,
 } from 'lucide-react'
 import type { Dashboard } from '../../types'
 import { formatNumber, formatPct } from '../../lib/format'
 import type { KpiKey } from './KpiDetailModal'
-import ChiffreAffairesCard from './ChiffreAffairesCard'
 
 type Tone = 'indigo' | 'emerald' | 'sky' | 'amber' | 'rose' | 'fuchsia'
 
@@ -25,6 +25,8 @@ interface Kpi {
   tone: Tone
   isPercent?: boolean
   subline?: string
+  // Jauge d'objectif optionnelle : affiche une mini barre + % d'atteinte
+  objectif?: number
 }
 
 const TONE_BG: Record<Tone, string> = {
@@ -39,11 +41,14 @@ const TONE_BG: Record<Tone, string> = {
 interface Props {
   dashboard: Dashboard
   onSelect: (key: KpiKey, icon: LucideIcon) => void
-  onCaDetail: () => void
 }
 
 function KpiCard({ kpi, onClick }: { kpi: Kpi; onClick: () => void }) {
   const Icon = kpi.icon
+  const objectifPct = kpi.objectif
+    ? Math.min(100, Math.round((kpi.value / kpi.objectif) * 100))
+    : null
+
   return (
     <button
       onClick={onClick}
@@ -73,6 +78,41 @@ function KpiCard({ kpi, onClick }: { kpi: Kpi; onClick: () => void }) {
         </p>
       )}
 
+      {/* Jauge d'objectif : si la KPI a un objectif défini */}
+      {objectifPct !== null && kpi.objectif !== undefined && (
+        <div className="mt-2">
+          <div className="mb-0.5 flex items-center justify-between text-[9px] font-semibold uppercase tracking-wider">
+            <span className="text-slate-400">
+              Objectif {kpi.objectif}
+            </span>
+            <span
+              className={
+                objectifPct >= 100
+                  ? 'text-emerald-600'
+                  : objectifPct >= 70
+                    ? 'text-amber-600'
+                    : 'text-rose-600'
+              }
+            >
+              {objectifPct}%
+            </span>
+          </div>
+          <div className="h-1 overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full transition-all ${
+                objectifPct >= 100
+                  ? 'bg-emerald-500'
+                  : objectifPct >= 70
+                    ? 'bg-amber-500'
+                    : 'bg-rose-500'
+              }`}
+              style={{ width: `${objectifPct}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Jauge de taux pour les KPI en % (taux de transfo) */}
       {kpi.isPercent && (
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-100">
           <div
@@ -115,19 +155,34 @@ function Section({
   )
 }
 
-export default function KpiGrid({ dashboard, onSelect, onCaDetail }: Props) {
+export default function KpiGrid({ dashboard, onSelect }: Props) {
+  // Ordre demandé : Propriétaire (contacts) → Action commerciale → Estimations → % Transfo → Mandats
   const proprietaires: Kpi[] = [
+    { key: 'prop-contacts', icon: Home, label: 'Propriétaire', value: dashboard.kpi.proprietaires.contacts, tone: 'sky' },
     { key: 'prop-actionCo', icon: Megaphone, label: 'Action commerciale', value: dashboard.kpi.proprietaires.actionCo, tone: 'indigo' },
-    { key: 'prop-contacts', icon: PhoneCall, label: 'Contacts', value: dashboard.kpi.proprietaires.contacts, tone: 'sky' },
-    { key: 'prop-estimations', icon: Target, label: 'Estimations', value: dashboard.kpi.proprietaires.estimations, tone: 'amber' },
+    {
+      key: 'prop-estimations',
+      icon: Target,
+      label: 'Estimations',
+      value: dashboard.kpi.proprietaires.estimations,
+      tone: 'amber',
+      objectif: dashboard.kpi.proprietaires.estimationsObjectif,
+    },
     { key: 'prop-taux', icon: ArrowDownUp, label: 'Taux de transformation', value: dashboard.kpi.proprietaires.tauxTransformation, tone: 'emerald', isPercent: true },
-    { key: 'prop-mandats', icon: FileSignature, label: 'Mandats signés', value: dashboard.kpi.proprietaires.mandats, tone: 'fuchsia' },
+    {
+      key: 'prop-mandats',
+      icon: FileSignature,
+      label: 'Mandats signés',
+      value: dashboard.kpi.proprietaires.mandats,
+      tone: 'fuchsia',
+      objectif: dashboard.kpi.proprietaires.mandatsObjectif,
+    },
   ]
 
-  // Ventes retiree volontairement : elle apparait maintenant dans le funnel commercial.
+  // Ordre demandé : Acquéreur (contacts) → Action commerciale → Visites → % Transfo → Offres
   const acquereurs: Kpi[] = [
+    { key: 'acq-contacts', icon: UserSearch, label: 'Acquéreur', value: dashboard.kpi.acquereurs.contacts, tone: 'sky' },
     { key: 'acq-actionCo', icon: Megaphone, label: 'Action commerciale', value: dashboard.kpi.acquereurs.actionCo, tone: 'indigo' },
-    { key: 'acq-contacts', icon: PhoneCall, label: 'Contacts', value: dashboard.kpi.acquereurs.contacts, tone: 'sky' },
     {
       key: 'acq-visites',
       icon: Eye,
@@ -152,15 +207,13 @@ export default function KpiGrid({ dashboard, onSelect, onCaDetail }: Props) {
             Exploitation
           </h1>
           <p className="text-[11px] leading-tight text-slate-500">
-            Activité commerciale du conseiller, de l'agence et de l'organisation
+            Activité commerciale du conseiller, de l'agence et du réseau
           </p>
         </div>
       </div>
 
       <Section title="Propriétaires" kpis={proprietaires} onSelect={onSelect} />
       <Section title="Acquéreurs" kpis={acquereurs} onSelect={onSelect} />
-
-      <ChiffreAffairesCard dashboard={dashboard} onDetail={onCaDetail} />
     </div>
   )
 }
