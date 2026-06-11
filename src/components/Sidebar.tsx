@@ -1,8 +1,15 @@
-import { BarChart3, LayoutDashboard, Settings, Sparkles } from 'lucide-react'
+import {
+  BarChart3,
+  House,
+  LayoutDashboard,
+  Settings,
+  Sparkles,
+} from 'lucide-react'
 
-export type PageKey = 'dashboard' | 'reporting'
+export type PageKey = 'home' | 'dashboard' | 'reporting'
 
 const navItems: { key: PageKey; label: string; icon: typeof LayoutDashboard }[] = [
+  { key: 'home', label: 'Accueil', icon: House },
   { key: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
   { key: 'reporting', label: 'Reporting', icon: BarChart3 },
 ]
