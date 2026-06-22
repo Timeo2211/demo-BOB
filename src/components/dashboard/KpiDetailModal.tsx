@@ -444,6 +444,8 @@ function renderExternalLabel(entry: unknown) {
     value: number
     index: number
   }
+  // Pas de label si la valeur est nulle
+  if (!props.value) return null
   const RADIAN = Math.PI / 180
   const r = props.outerRadius + 22
   const x = props.cx + r * Math.cos(-props.midAngle * RADIAN)

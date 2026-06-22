@@ -250,32 +250,60 @@ export default function HomePage({
   const nbEstimations = BIENS.filter((b) => b.status === 'compromis-en-cours').length
   const nbMandatsAVenir = BIENS.filter((b) => b.status === 'disponible').length
 
-  // ===== Données mockées du Podium (Juin) =====
+  // ===== Données du Podium calculées depuis BIENS + CONTACTS =====
+  // EXPLOITATION
+  const nbCompromisBiens = BIENS.filter(
+    (b) => b.status === 'compromis-en-cours' || b.status === 'compromis-valide',
+  )
+  const nbCompromis = nbCompromisBiens.length
+  const nbMandatsExclusifs = BIENS.filter(
+    (b) => b.status === 'mandat-signe' && b.tags?.includes('Exclusif'),
+  ).length
+  const nbOxycom = BIENS.filter((b) => b.tags?.includes('Oxycom')).length
+  const pctOxycom =
+    nbMandatsSignes > 0 ? Math.round((nbOxycom / nbMandatsSignes) * 100) : 0
+
   const exploitationStats = [
-    { k: 'ESTI', v: 24 },
-    { k: 'RMT', v: 11 },
-    { k: 'TRANSFO', v: 8 },
-    { k: 'RMS', v: 6 },
-    { k: 'OXY', v: 4 },
-    { k: '% OXY', v: 67 },
-    { k: 'ACQS', v: 19 },
+    { k: 'ESTI', v: nbProprietaires }, // estimations = nb de propriétaires
+    { k: 'RMT', v: nbMandatsSignes }, // rentrées mandats
+    { k: 'TRANSFO', v: nbCompromis }, // transformations en compromis
+    { k: 'RMS', v: nbMandatsExclusifs }, // mandats exclusifs signés
+    { k: 'OXY', v: nbOxycom }, // biens avec service Oxycom
+    { k: '% OXY', v: pctOxycom }, // % Oxycom / mandats signés
+    { k: 'ACQS', v: nbAcquereurs }, // nombre d'acquéreurs
   ]
+
+  // AFFAIRES — montants en € (commission estimée)
+  const COMM_VENTE = 0.05 // 5 % du prix de vente
+  const caCompromis = nbCompromisBiens.reduce((s, b) => s + b.price, 0) * COMM_VENTE
+  const locationsBiens = BIENS.filter((b) => b.dealType === 'location')
+  const nbBails = locationsBiens.length
+  const caBail = locationsBiens.reduce((s, b) => s + b.price, 0) // 1 mois de loyer
+  const gestionBiens = BIENS.filter((b) => b.tags?.includes('Gestion'))
+  const nbGestion = gestionBiens.length
+  const travauxBiens = BIENS.filter((b) => b.tags?.includes('Oxyrenov'))
+  const nbTravaux = travauxBiens.length
+  const caTravaux = travauxBiens.reduce((s, b) => s + b.price, 0) * 0.08 // 8 %
+
   const affairesStats = [
-    { k: 'COMPROMIS', v: 5 },
-    { k: 'CA', v: 28521.5 },
-    { k: 'BAIL', v: 3 },
-    { k: 'CA', v: 8542.75 },
-    { k: 'GESTION', v: 2 },
-    { k: 'TRAVAUX', v: 7 },
-    { k: 'CA', v: 22189.3 },
+    { k: 'COMPROMIS', v: nbCompromis },
+    { k: 'CA', v: caCompromis },
+    { k: 'BAIL', v: nbBails },
+    { k: 'CA', v: caBail },
+    { k: 'GESTION', v: nbGestion },
+    { k: 'TRAVAUX', v: nbTravaux },
+    { k: 'CA', v: caTravaux },
   ]
   const totalCA = affairesStats
     .filter((s) => s.k === 'CA')
-    .reduce((sum, s) => sum + s.v, 0)
+    .reduce((sum, s) => sum + (typeof s.v === 'number' ? s.v : 0), 0)
+
+  // CA ANNUEL : projection sur l'année (Total CA × 12 mois, mock simple)
+  const caTotalAnnuel = totalCA * 12
   const caAnnuel = {
-    total: 285643.5,
-    enregistre: 198472.25,
-    encaisse: 143289.8,
+    total: caTotalAnnuel,
+    enregistre: caTotalAnnuel * 0.7, // 70 % enregistré
+    encaisse: caTotalAnnuel * 0.5, // 50 % encaissé
   }
   // Montants en € avec séparateur d'espace et centimes (fr-FR)
   const fmtEur = (n: number): string =>

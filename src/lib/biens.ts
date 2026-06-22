@@ -29,6 +29,7 @@ export interface Bien {
   status: StatusKey
   tags?: string[]
   negotiators: string[]
+  conseillerId?: string // id du conseiller responsable (assigné après création)
   imageSeed: string // utilisé pour picsum
 }
 
@@ -355,7 +356,7 @@ const MANUAL_BIENS: Bien[] = [
 // Tirage déterministe basé sur l'index pour que les données soient stables
 // entre rechargements et que les vignettes picsum restent les mêmes.
 
-const EXTRA_COUNT = 222 // pour atteindre ~250 biens au total
+const EXTRA_COUNT = 572 // pour atteindre ~600 biens au total (~8 par conseiller)
 
 const VENTE_TITLES = [
   'Maison de ville rénovée',
@@ -579,4 +580,24 @@ function generateExtraBiens(): Bien[] {
   return out
 }
 
-export const BIENS: Bien[] = [...MANUAL_BIENS, ...generateExtraBiens()]
+// Import différé pour éviter une dépendance circulaire avec agences.ts
+import { findAgencyForCity, getConseillersForAgency } from './agences'
+
+// Assigne chaque bien à un conseiller de son agence (déterministe par id)
+function assignConseiller(bien: Bien, idx: number): Bien {
+  const agency = findAgencyForCity(bien.city)
+  const conseillers = getConseillersForAgency(agency.id)
+  const c = conseillers[idx % conseillers.length]
+  return {
+    ...bien,
+    conseillerId: c.id,
+    // On garde les anciens négociateurs ET on ajoute le conseiller en premier
+    negotiators: bien.negotiators.includes(c.nom)
+      ? bien.negotiators
+      : [c.nom, ...bien.negotiators].slice(0, 2),
+  }
+}
+
+export const BIENS: Bien[] = [...MANUAL_BIENS, ...generateExtraBiens()].map(
+  (b, i) => assignConseiller(b, i),
+)
