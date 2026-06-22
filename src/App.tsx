@@ -1,20 +1,38 @@
 import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import Biens from './pages/Biens'
 import Contacts from './pages/Contacts'
 import Dashboard from './pages/Dashboard'
 import Home from './pages/Home'
 import Reporting from './pages/Reporting'
 import type { ContactType } from './lib/contacts'
+import type { StatusKey } from './lib/biens'
 
-type PageKey = 'home' | 'dashboard' | 'reporting' | 'contacts'
+type PageKey = 'home' | 'dashboard' | 'reporting' | 'contacts' | 'biens'
 
 export default function App() {
   const [page, setPage] = useState<PageKey>('home')
   const [contactsFilter, setContactsFilter] = useState<ContactType | null>(null)
+  const [contactsRecents, setContactsRecents] = useState(false)
+  const [biensFilter, setBiensFilter] = useState<StatusKey | null>(null)
+  const [biensRecents, setBiensRecents] = useState(false)
 
-  const goToContacts = (filter: ContactType | null = null) => {
+  const goToContacts = (
+    filter: ContactType | null = null,
+    opts?: { recents?: boolean },
+  ) => {
     setContactsFilter(filter)
+    setContactsRecents(opts?.recents ?? false)
     setPage('contacts')
+  }
+
+  const goToBiens = (
+    filter: StatusKey | null = null,
+    opts?: { recents?: boolean },
+  ) => {
+    setBiensFilter(filter)
+    setBiensRecents(opts?.recents ?? false)
+    setPage('biens')
   }
 
   const renderPage = () => {
@@ -24,6 +42,7 @@ export default function App() {
           <Home
             onExploitationClick={() => setPage('dashboard')}
             onContactsClick={goToContacts}
+            onBiensClick={goToBiens}
           />
         )
       case 'dashboard':
@@ -31,7 +50,9 @@ export default function App() {
       case 'reporting':
         return <Reporting />
       case 'contacts':
-        return <Contacts initialFilter={contactsFilter} />
+        return <Contacts initialFilter={contactsFilter} recents={contactsRecents} />
+      case 'biens':
+        return <Biens initialStatusFilter={biensFilter} recents={biensRecents} />
     }
   }
 

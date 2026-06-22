@@ -79,42 +79,134 @@ function mapWeatherCode(code: number): {
   return { icon: Cloud, iconColor: 'text-slate-400', description: 'Nuageux' }
 }
 
+// Petit utilitaire de retry pour les erreurs réseau transitoires.
+async function fetchWithRetry(
+  url: string,
+  retries = 2,
+  delayMs = 400,
+): Promise<Response> {
+  let lastError: unknown
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(url)
+      return res
+    } catch (e) {
+      lastError = e
+      console.warn(`[weather] Fetch échoué (tentative ${i + 1}/${retries})`, e)
+      if (i < retries - 1) {
+        await new Promise((r) => setTimeout(r, delayMs * (i + 1)))
+      }
+    }
+  }
+  throw lastError
+}
+
+// Fallback via wttr.in (utilisé si api.open-meteo.com est inaccessible).
+async function loadWeatherFromWttr(
+  latitude: number,
+  longitude: number,
+  cityHint?: string,
+): Promise<Weather> {
+  const url = `https://wttr.in/${latitude},${longitude}?format=j1`
+  console.info('[weather] Fallback wttr.in GET', url)
+  const res = await fetchWithRetry(url)
+  if (!res.ok) throw new Error(`wttr.in a renvoyé ${res.status}`)
+  const data = await res.json()
+  const cur = data?.current_condition?.[0]
+  const day = data?.weather?.[0]
+  if (!cur || !day) throw new Error('Réponse wttr.in invalide')
+
+  const desc = (cur.weatherDesc?.[0]?.value || '').toLowerCase()
+  let meta = mapWeatherCode(0) // par défaut clear
+  if (desc.includes('thunder')) meta = mapWeatherCode(95)
+  else if (desc.includes('snow')) meta = mapWeatherCode(71)
+  else if (desc.includes('drizzle')) meta = mapWeatherCode(51)
+  else if (desc.includes('rain') || desc.includes('shower'))
+    meta = mapWeatherCode(61)
+  else if (desc.includes('fog') || desc.includes('mist'))
+    meta = mapWeatherCode(45)
+  else if (desc.includes('overcast') || desc.includes('cloudy'))
+    meta = mapWeatherCode(3)
+  else if (desc.includes('partly')) meta = mapWeatherCode(2)
+  else if (desc.includes('clear') || desc.includes('sunny'))
+    meta = mapWeatherCode(0)
+
+  return {
+    temp: parseInt(cur.temp_C, 10),
+    tempMin: parseInt(day.mintempC, 10),
+    tempMax: parseInt(day.maxtempC, 10),
+    humidity: parseInt(cur.humidity, 10),
+    description: cur.weatherDesc?.[0]?.value || meta.description,
+    icon: meta.icon,
+    iconColor: meta.iconColor,
+    city: cityHint || data?.nearest_area?.[0]?.areaName?.[0]?.value || 'Position actuelle',
+  }
+}
+
 // Charge la météo pour un couple lat/lon donné + un nom de ville déjà connu.
+// Essaie Open-Meteo en premier, bascule sur wttr.in si DNS/fetch KO.
 async function loadWeatherForCoords(
   latitude: number,
   longitude: number,
   cityHint?: string,
 ): Promise<Weather> {
-  const wRes = await fetch(
-    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto`,
-  )
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto`
+  console.info('[weather] GET', url)
+
+  let wRes: Response
+  try {
+    wRes = await fetchWithRetry(url)
+  } catch (e) {
+    console.warn('[weather] Open-Meteo inaccessible, bascule sur wttr.in', e)
+    return loadWeatherFromWttr(latitude, longitude, cityHint)
+  }
+  if (!wRes.ok) {
+    console.warn(
+      `[weather] Open-Meteo HTTP ${wRes.status}, bascule sur wttr.in`,
+    )
+    return loadWeatherFromWttr(latitude, longitude, cityHint)
+  }
   const wData = await wRes.json()
 
+  if (!wData?.current || typeof wData.current.temperature_2m !== 'number') {
+    console.warn(
+      '[weather] Open-Meteo : current manquant, bascule sur wttr.in',
+    )
+    return loadWeatherFromWttr(latitude, longitude, cityHint)
+  }
+  if (!wData?.daily?.temperature_2m_max || !wData.daily.temperature_2m_min) {
+    console.warn('[weather] Open-Meteo : daily manquant, bascule sur wttr.in')
+    return loadWeatherFromWttr(latitude, longitude, cityHint)
+  }
+
+  // Reverse-geocoding seulement si on n'a pas de cityHint.
   let city = cityHint || 'Position actuelle'
   if (!cityHint) {
     try {
       const gRes = await fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=fr`,
       )
-      const gData = await gRes.json()
-      city =
-        gData.city ||
-        gData.locality ||
-        gData.principalSubdivision ||
-        'Position actuelle'
-    } catch {
-      // ignore
+      if (gRes.ok) {
+        const gData = await gRes.json()
+        city =
+          gData.city ||
+          gData.locality ||
+          gData.principalSubdivision ||
+          'Position actuelle'
+      }
+    } catch (e) {
+      console.warn('[weather] Reverse geocoding ignoré', e)
     }
   }
 
-  const code = wData.current.weather_code as number
+  const code = (wData.current.weather_code as number) ?? 0
   const meta = mapWeatherCode(code)
 
   return {
     temp: Math.round(wData.current.temperature_2m),
     tempMin: Math.round(wData.daily.temperature_2m_min[0]),
     tempMax: Math.round(wData.daily.temperature_2m_max[0]),
-    humidity: Math.round(wData.current.relative_humidity_2m),
+    humidity: Math.round(wData.current.relative_humidity_2m ?? 0),
     description: meta.description,
     icon: meta.icon,
     iconColor: meta.iconColor,
@@ -126,12 +218,18 @@ async function loadWeatherForCoords(
 async function searchCity(
   name: string,
 ): Promise<{ lat: number; lon: number; cityName: string } | null> {
-  const res = await fetch(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=fr&format=json`,
-  )
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=fr&format=json`
+  console.info('[weather] GET', url)
+  const res = await fetchWithRetry(url)
+  if (!res.ok) {
+    throw new Error(`Geocoding Open-Meteo a renvoyé ${res.status}`)
+  }
   const data = await res.json()
-  if (!data.results || data.results.length === 0) return null
+  if (!data?.results || data.results.length === 0) return null
   const r = data.results[0]
+  if (typeof r.latitude !== 'number' || typeof r.longitude !== 'number') {
+    throw new Error('Geocoding sans coordonnées valides')
+  }
   return {
     lat: r.latitude,
     lon: r.longitude,
@@ -168,8 +266,32 @@ export function useWeather(): {
       .then(async (found) => {
         if (cancelled) return
         if (!found) {
-          setError(`Ville par défaut "${DEFAULT_CITY}" introuvable`)
-          setLoading(false)
+          // Fallback : si Saint-Nicolas-lez-Arras n'est pas trouvé, on essaie "Arras"
+          console.warn(`[weather] "${DEFAULT_CITY}" introuvable, fallback Arras`)
+          const fallback = await searchCity('Arras')
+          if (!fallback) {
+            setError('Ville par défaut introuvable, change manuellement')
+            setLoading(false)
+            return
+          }
+          try {
+            const w = await loadWeatherForCoords(
+              fallback.lat,
+              fallback.lon,
+              fallback.cityName,
+            )
+            if (!cancelled) {
+              setWeather(w)
+              setLoading(false)
+            }
+          } catch (e) {
+            console.error('[weather] Erreur météo fallback', e)
+            if (!cancelled) {
+              const msg = e instanceof Error ? e.message : 'Erreur inconnue'
+              setError(`Erreur météo : ${msg}`)
+              setLoading(false)
+            }
+          }
           return
         }
         try {
@@ -181,14 +303,17 @@ export function useWeather(): {
         } catch (e) {
           console.error('[weather] Erreur météo défaut', e)
           if (!cancelled) {
-            setError('Erreur API météo')
+            const msg = e instanceof Error ? e.message : 'Erreur inconnue'
+            setError(`Erreur météo : ${msg}`)
             setLoading(false)
           }
         }
       })
-      .catch(() => {
+      .catch((e) => {
+        console.error('[weather] Erreur searchCity défaut', e)
         if (!cancelled) {
-          setError('Erreur recherche ville')
+          const msg = e instanceof Error ? e.message : 'Erreur inconnue'
+          setError(`Erreur recherche : ${msg}`)
           setLoading(false)
         }
       })
@@ -268,7 +393,8 @@ export function useWeather(): {
       setLoading(false)
     } catch (e) {
       console.error('[weather] Erreur recherche ville', e)
-      setError('Erreur recherche météo')
+      const msg = e instanceof Error ? e.message : 'Erreur inconnue'
+      setError(`Erreur météo : ${msg}`)
       setLoading(false)
     }
   }

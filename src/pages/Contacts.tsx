@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Bookmark,
   ChevronDown,
@@ -21,7 +21,11 @@ import {
 
 interface Props {
   initialFilter?: ContactType | null
+  recents?: boolean
 }
+
+const RECENTS_LIMIT = 15
+const PAGE_SIZE = 25
 
 type TabKey = 'all' | ContactType
 
@@ -110,7 +114,7 @@ const STAFF = [
   { initials: 'LD', name: 'Lucas DUBOIS', color: 'bg-emerald-500' },
   { initials: 'ML', name: 'Marie LEFÈVRE', color: 'bg-rose-500' },
   { initials: 'PB', name: 'Paul BERNARD', color: 'bg-amber-500' },
-  { initials: 'JM', name: 'Julie MOREAU', color: 'bg-sky-500' },
+  { initials: 'JM', name: 'Julie MOREAU', color: 'bg-blue-500' },
   { initials: 'TP', name: 'Thomas PETIT', color: 'bg-violet-500' },
   { initials: 'CR', name: 'Camille ROUX', color: 'bg-fuchsia-500' },
   { initials: 'AG', name: 'Antoine GARCIA', color: 'bg-teal-500' },
@@ -245,10 +249,24 @@ function ContactRow({ contact }: { contact: Contact }) {
   )
 }
 
-export default function ContactsPage({ initialFilter = null }: Props) {
+export default function ContactsPage({
+  initialFilter = null,
+  recents = false,
+}: Props) {
   const [tab, setTab] = useState<TabKey>(initialFilter ?? 'all')
   const [search, setSearch] = useState('')
-  const [perPage, setPerPage] = useState(25)
+  const [page, setPage] = useState(1)
+  const [recentsOnly, setRecentsOnly] = useState(recents)
+
+  // Reset à la page 1 quand un filtre change
+  useEffect(() => {
+    setPage(1)
+  }, [tab, search, recentsOnly])
+
+  // Remonte en haut du conteneur scrollable quand on change de page
+  useEffect(() => {
+    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [page])
 
   // Compteurs
   const counts = useMemo(() => {
@@ -263,16 +281,22 @@ export default function ContactsPage({ initialFilter = null }: Props) {
   // Filtre type + recherche
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return CONTACTS.filter((c) => {
+    const base = recentsOnly ? CONTACTS.slice(0, RECENTS_LIMIT) : CONTACTS
+    return base.filter((c) => {
       if (tab !== 'all' && c.type !== tab) return false
       if (!q) return true
       const hay = `${c.prenom} ${c.nom} ${c.email} ${c.ville} ${c.codePostal}`
         .toLowerCase()
       return hay.includes(q)
     })
-  }, [tab, search])
+  }, [tab, search, recentsOnly])
 
-  const displayed = filtered.slice(0, perPage)
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const displayed = filtered.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  )
 
   return (
     <div className="min-h-full bg-slate-100/70 p-6 pl-20">
@@ -298,7 +322,7 @@ export default function ContactsPage({ initialFilter = null }: Props) {
             <ChevronDown className="h-4 w-4" />
           </button>
         </div>
-        <button className="flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-600">
+        <button className="flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600">
           <Filter className="h-4 w-4" />
           Filtrer
           <span className="rounded-full bg-white/30 px-1.5 py-0.5 text-[10px] tabular-nums">
@@ -311,15 +335,27 @@ export default function ContactsPage({ initialFilter = null }: Props) {
       <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5">
         {/* Header avec titre + tabs + export */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Contacts
             </h1>
             <span className="text-sm text-slate-500">
               ({filtered.length} résultat{filtered.length > 1 ? 's' : ''})
             </span>
+            {recentsOnly && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-700">
+                🕓 Derniers consultés
+                <button
+                  onClick={() => setRecentsOnly(false)}
+                  className="rounded-full bg-violet-200 px-1 text-violet-700 hover:bg-violet-300"
+                  title="Voir tous les contacts"
+                >
+                  ✕
+                </button>
+              </span>
+            )}
           </div>
-          <button className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700">
+          <button className="flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-600">
             <Download className="h-4 w-4" />
             Exporter les résultats
           </button>
@@ -376,19 +412,9 @@ export default function ContactsPage({ initialFilter = null }: Props) {
             )}
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs text-slate-600">
-              <span>Afficher</span>
-              <select
-                value={perPage}
-                onChange={(e) => setPerPage(Number(e.target.value))}
-                className="cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1 text-xs"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-            </div>
+            <span className="text-xs text-slate-500">
+              {PAGE_SIZE} par page
+            </span>
             <button className="flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
               <SlidersHorizontal className="h-3.5 w-3.5" />
               TRIER
@@ -427,10 +453,32 @@ export default function ContactsPage({ initialFilter = null }: Props) {
         )}
 
         {/* Footer pagination */}
-        {displayed.length > 0 && filtered.length > perPage && (
-          <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
-            {displayed.length} sur {filtered.length} contacts affichés (limite{' '}
-            {perPage}). Augmente <em>Afficher</em> pour en voir plus.
+        {displayed.length > 0 && (
+          <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-xs">
+            <p className="text-slate-500">
+              {(safePage - 1) * PAGE_SIZE + 1}–
+              {Math.min(safePage * PAGE_SIZE, filtered.length)} sur{' '}
+              {filtered.length} contacts
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPage(safePage - 1)}
+                disabled={safePage <= 1}
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                ← Précédent
+              </button>
+              <span className="font-semibold text-slate-700 tabular-nums">
+                Page {safePage} / {totalPages}
+              </span>
+              <button
+                onClick={() => setPage(safePage + 1)}
+                disabled={safePage >= totalPages}
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Suivant →
+              </button>
+            </div>
           </div>
         )}
       </div>
