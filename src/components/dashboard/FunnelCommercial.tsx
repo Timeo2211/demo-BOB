@@ -1,6 +1,7 @@
 import { Workflow } from 'lucide-react'
 import { useId } from 'react'
 import type { EtapeValeur } from '../../types'
+import AnnotationBadge from './AnnotationBadge'
 
 interface Props {
   data: EtapeValeur[]
@@ -79,8 +80,11 @@ export default function FunnelCommercial({ data }: Props) {
             </p>
           </div>
         </div>
-        <div className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-          🪙 {tauxBoutEnBout}% bout-en-bout
+        <div className="flex items-center gap-2">
+          <div className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+            🪙 {tauxBoutEnBout}% bout-en-bout
+          </div>
+          <AnnotationBadge annotationKey="funnel" label="Pipeline commercial" />
         </div>
       </div>
 

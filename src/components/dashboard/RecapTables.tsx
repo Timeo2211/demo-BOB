@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import type { RecapRow } from '../../types'
 import { formatNumber } from '../../lib/format'
+import AnnotationBadge from './AnnotationBadge'
 
 interface Props {
   recap: {
@@ -76,6 +77,7 @@ interface CardProps {
   row: RecapRow | null
   reseauxRow: RecapRow
   showComparison: boolean
+  annotationKey: string
 }
 
 function RecapCard({
@@ -85,6 +87,7 @@ function RecapCard({
   row,
   reseauxRow,
   showComparison,
+  annotationKey,
 }: CardProps) {
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5">
@@ -99,11 +102,14 @@ function RecapCard({
             {title}
           </h3>
         </div>
-        {row && (
-          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
-            {row.nbConseillers} {row.nbConseillers === 1 ? 'conseiller' : 'conseillers'}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {row && (
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
+              {row.nbConseillers} {row.nbConseillers === 1 ? 'conseiller' : 'conseillers'}
+            </span>
+          )}
+          <AnnotationBadge annotationKey={annotationKey} label={title} />
+        </div>
       </div>
 
       {row ? (
@@ -155,6 +161,7 @@ export default function RecapTables({ recap }: Props) {
         row={recap.conseiller}
         reseauxRow={recap.reseaux}
         showComparison
+        annotationKey="conseiller"
       />
       <RecapCard
         title="Agence"
@@ -163,6 +170,7 @@ export default function RecapTables({ recap }: Props) {
         row={recap.agence}
         reseauxRow={recap.reseaux}
         showComparison
+        annotationKey="agence"
       />
       <RecapCard
         title="Réseau"
@@ -171,6 +179,7 @@ export default function RecapTables({ recap }: Props) {
         row={recap.reseaux}
         reseauxRow={recap.reseaux}
         showComparison={false}
+        annotationKey="reseau"
       />
     </div>
   )

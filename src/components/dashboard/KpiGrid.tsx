@@ -14,6 +14,7 @@ import {
 import type { Dashboard } from '../../types'
 import { formatNumber, formatPct } from '../../lib/format'
 import type { KpiKey } from './KpiDetailModal'
+import AnnotationBadge from './AnnotationBadge'
 
 type Tone = 'indigo' | 'emerald' | 'sky' | 'amber' | 'rose' | 'fuchsia'
 
@@ -61,9 +62,12 @@ function KpiCard({ kpi, onClick }: { kpi: Kpi; onClick: () => void }) {
         >
           <Icon className="h-3.5 w-3.5" />
         </div>
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-400 transition-all group-hover:scale-110 group-hover:bg-indigo-500 group-hover:text-white">
-          <ArrowUpRight className="h-3 w-3" />
-        </span>
+        <div className="flex items-center gap-1">
+          <AnnotationBadge annotationKey={`kpi:${kpi.key}`} label={kpi.label} compact />
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-400 transition-all group-hover:scale-110 group-hover:bg-indigo-500 group-hover:text-white">
+            <ArrowUpRight className="h-3 w-3" />
+          </span>
+        </div>
       </div>
 
       <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
@@ -156,19 +160,19 @@ function Section({
 }
 
 export default function KpiGrid({ dashboard, onSelect }: Props) {
-  // Ordre demandé : Propriétaire (contacts) → Action commerciale → Estimations → % Transfo → Mandats
+  // Ordre demandé : Bailleur (contacts) → Action commerciale → Mandat de location → Mandat de gestion → Mandats signés
   const proprietaires: Kpi[] = [
-    { key: 'prop-contacts', icon: Home, label: 'Propriétaire', value: dashboard.kpi.proprietaires.contacts, tone: 'sky' },
+    { key: 'prop-contacts', icon: Home, label: 'Bailleur', value: dashboard.kpi.proprietaires.contacts, tone: 'sky' },
     { key: 'prop-actionCo', icon: Megaphone, label: 'Action commerciale', value: dashboard.kpi.proprietaires.actionCo, tone: 'indigo' },
     {
       key: 'prop-estimations',
       icon: Target,
-      label: 'Estimations',
+      label: 'Mandat de location',
       value: dashboard.kpi.proprietaires.estimations,
       tone: 'amber',
       objectif: dashboard.kpi.proprietaires.estimationsObjectif,
     },
-    { key: 'prop-taux', icon: ArrowDownUp, label: 'Taux de transformation', value: dashboard.kpi.proprietaires.tauxTransformation, tone: 'emerald', isPercent: true },
+    { key: 'prop-taux', icon: ArrowDownUp, label: 'Mandat de gestion', value: dashboard.kpi.proprietaires.tauxTransformation, tone: 'emerald', isPercent: true },
     {
       key: 'prop-mandats',
       icon: FileSignature,
@@ -179,9 +183,9 @@ export default function KpiGrid({ dashboard, onSelect }: Props) {
     },
   ]
 
-  // Ordre demandé : Acquéreur (contacts) → Action commerciale → Visites → % Transfo → Offres
+  // Ordre demandé : Locataire (contacts) → Action commerciale → Visites → % Transfo → Bail
   const acquereurs: Kpi[] = [
-    { key: 'acq-contacts', icon: UserSearch, label: 'Acquéreur', value: dashboard.kpi.acquereurs.contacts, tone: 'sky' },
+    { key: 'acq-contacts', icon: UserSearch, label: 'Locataire', value: dashboard.kpi.acquereurs.contacts, tone: 'sky' },
     { key: 'acq-actionCo', icon: Megaphone, label: 'Action commerciale', value: dashboard.kpi.acquereurs.actionCo, tone: 'indigo' },
     {
       key: 'acq-visites',
@@ -192,7 +196,7 @@ export default function KpiGrid({ dashboard, onSelect }: Props) {
       subline: `${dashboard.bonVisiteQuestionnaire.tauxBonVisite}% bon de visite · ${dashboard.bonVisiteQuestionnaire.tauxQuestionnaire}% quest.`,
     },
     { key: 'acq-taux', icon: ArrowDownUp, label: 'Taux de transformation', value: dashboard.kpi.acquereurs.tauxTransformation, tone: 'emerald', isPercent: true },
-    { key: 'acq-offres', icon: HandCoins, label: 'Offres', value: dashboard.kpi.acquereurs.offres, tone: 'rose' },
+    { key: 'acq-offres', icon: HandCoins, label: 'Bail', value: dashboard.kpi.acquereurs.offres, tone: 'rose' },
   ]
 
   return (
@@ -212,8 +216,8 @@ export default function KpiGrid({ dashboard, onSelect }: Props) {
         </div>
       </div>
 
-      <Section title="Propriétaires" kpis={proprietaires} onSelect={onSelect} />
-      <Section title="Acquéreurs" kpis={acquereurs} onSelect={onSelect} />
+      <Section title="Bailleur" kpis={proprietaires} onSelect={onSelect} />
+      <Section title="Locataire" kpis={acquereurs} onSelect={onSelect} />
     </div>
   )
 }

@@ -248,7 +248,6 @@ export default function HomePage({
   const nbBiensTotal = BIENS.length
   const nbMandatsSignes = BIENS.filter((b) => b.status === 'mandat-signe').length
   const nbEstimations = BIENS.filter((b) => b.status === 'compromis-en-cours').length
-  const nbMandatsAVenir = BIENS.filter((b) => b.status === 'disponible').length
 
   // ===== Données du Podium calculées depuis BIENS + CONTACTS =====
   // EXPLOITATION
@@ -263,6 +262,10 @@ export default function HomePage({
   const pctOxycom =
     nbMandatsSignes > 0 ? Math.round((nbOxycom / nbMandatsSignes) * 100) : 0
 
+  // Visites & offres depuis BIENS
+  const totalVisites = BIENS.reduce((s, b) => s + b.visits, 0)
+  const nbOffres = BIENS.filter((b) => b.status === 'compromis-en-cours').length
+
   const exploitationStats = [
     { k: 'ESTI', v: nbProprietaires }, // estimations = nb de propriétaires
     { k: 'RMT', v: nbMandatsSignes }, // rentrées mandats
@@ -271,6 +274,8 @@ export default function HomePage({
     { k: 'OXY', v: nbOxycom }, // biens avec service Oxycom
     { k: '% OXY', v: pctOxycom }, // % Oxycom / mandats signés
     { k: 'ACQS', v: nbAcquereurs }, // nombre d'acquéreurs
+    { k: 'VISITES', v: totalVisites }, // total des visites
+    { k: 'OFFRES', v: nbOffres }, // offres en cours
   ]
 
   // AFFAIRES — montants en € (commission estimée)
@@ -285,18 +290,15 @@ export default function HomePage({
   const nbTravaux = travauxBiens.length
   const caTravaux = travauxBiens.reduce((s, b) => s + b.price, 0) * 0.08 // 8 %
 
-  const affairesStats = [
-    { k: 'COMPROMIS', v: nbCompromis },
-    { k: 'CA', v: caCompromis },
-    { k: 'BAIL', v: nbBails },
-    { k: 'CA', v: caBail },
-    { k: 'GESTION', v: nbGestion },
-    { k: 'TRAVAUX', v: nbTravaux },
-    { k: 'CA', v: caTravaux },
+  // Paires activité + CA regroupées visuellement
+  const caGestion = gestionBiens.reduce((s, b) => s + b.price, 0) * 0.10 // 10 % pour la gestion
+  const affairesPairs: { label: string; count: number; ca: number }[] = [
+    { label: 'COMPROMIS', count: nbCompromis, ca: caCompromis },
+    { label: 'BAIL', count: nbBails, ca: caBail },
+    { label: 'GESTION', count: nbGestion, ca: caGestion },
+    { label: 'TRAVAUX', count: nbTravaux, ca: caTravaux },
   ]
-  const totalCA = affairesStats
-    .filter((s) => s.k === 'CA')
-    .reduce((sum, s) => sum + (typeof s.v === 'number' ? s.v : 0), 0)
+  const totalCA = affairesPairs.reduce((sum, p) => sum + p.ca, 0)
 
   // CA ANNUEL : projection sur l'année (Total CA × 12 mois, mock simple)
   const caTotalAnnuel = totalCA * 12
@@ -527,7 +529,7 @@ export default function HomePage({
             <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700">
               <Zap className="h-3 w-3" /> Exploitation
             </p>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9">
               {exploitationStats.map((s) => (
                 <div
                   key={s.k}
@@ -552,27 +554,38 @@ export default function HomePage({
                 Affaires
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-              {affairesStats.map((s, i) => (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              {affairesPairs.map((p) => (
                 <div
-                  key={`${s.k}-${i}`}
-                  className="rounded-xl bg-blue-50 p-2 text-center ring-1 ring-blue-100/60 transition hover:scale-105 hover:ring-blue-300"
+                  key={p.label}
+                  className="flex overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md"
                 >
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                    {s.k}
-                  </p>
-                  <p
-                    className={`mt-1 font-extrabold tabular-nums text-blue-700 ${s.k === 'CA' ? 'text-sm' : 'text-2xl'}`}
-                  >
-                    {s.k === 'CA' ? fmtEur(s.v) : s.v}
-                  </p>
+                  {/* Compteur activité (gauche) */}
+                  <div className="flex flex-1 flex-col justify-center bg-blue-50 p-2 text-center">
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                      {p.label}
+                    </p>
+                    <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-blue-700">
+                      {p.count}
+                    </p>
+                  </div>
+                  {/* CA (droite) */}
+                  <div className="flex flex-1 flex-col justify-center bg-emerald-50 p-2 text-center">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-500">
+                      CA
+                    </p>
+                    <p className="mt-0.5 text-sm font-extrabold tabular-nums text-emerald-700">
+                      {fmtEur(p.ca)}
+                    </p>
+                  </div>
                 </div>
               ))}
-              <div className="rounded-xl bg-blue-600 p-2 text-center text-white shadow-lg shadow-blue-500/30">
+              {/* Total CA — occupe la 5e cellule sur grand écran */}
+              <div className="flex flex-col justify-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-500 p-2 text-center text-white shadow-lg shadow-blue-500/30">
                 <p className="text-[10px] font-bold uppercase tracking-wider">
                   Total CA
                 </p>
-                <p className="mt-1 text-sm font-extrabold tabular-nums">
+                <p className="mt-0.5 text-base font-extrabold tabular-nums">
                   {fmtEur(totalCA)}
                 </p>
               </div>
@@ -618,6 +631,36 @@ export default function HomePage({
               </div>
             </div>
           </div>
+
+          {/* Location / Gestion */}
+          <div className="mt-4">
+            <div className="mb-3 flex items-center gap-2">
+              <HomeIcon className="h-3.5 w-3.5 text-blue-700" />
+              <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                Location / Gestion
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                { k: 'RM LOCATION', v: nbBails },
+                { k: 'RM GESTION', v: nbGestion },
+                { k: 'LOCATAIRES', v: Math.round(nbAcquereurs * 0.35) },
+                { k: 'VISITES', v: Math.round(totalVisites * 0.2) },
+              ].map((s) => (
+                <div
+                  key={s.k}
+                  className="rounded-xl bg-blue-50 p-2 text-center ring-1 ring-blue-100/60 transition hover:scale-105 hover:ring-blue-300"
+                >
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                    {s.k}
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-blue-700">
+                    {s.v}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -631,12 +674,12 @@ export default function HomePage({
           onHeaderClick={() => onContactsClick(null)}
           items={[
             {
-              label: 'Acquéreurs',
+              label: 'Locataires',
               count: nbAcquereurs,
               onClick: () => onContactsClick('acquereur'),
             },
             {
-              label: 'Propriétaires',
+              label: 'Bailleurs',
               count: nbProprietaires,
               onClick: () => onContactsClick('proprietaire'),
             },
@@ -654,19 +697,21 @@ export default function HomePage({
           totalCount={nbBiensTotal}
           onHeaderClick={() => onBiensClick(null)}
           items={[
-            { label: 'Mandats signés', count: nbMandatsSignes, onClick: () => onBiensClick('mandat-signe') },
-            { label: 'Estimations', count: nbEstimations, onClick: () => onBiensClick('compromis-en-cours') },
-            { label: 'Mandats à venir', count: nbMandatsAVenir, onClick: () => onBiensClick('disponible') },
+            { label: 'Mandat de gestion', count: nbMandatsSignes, onClick: () => onBiensClick('mandat-signe') },
+            { label: 'Mandat de location en cours', count: nbEstimations, onClick: () => onBiensClick('compromis-en-cours') },
           ]}
         />
         <MenuCard
           icon={Briefcase}
           tone="fuchsia"
-          title="Mes Ventes"
-          totalCount={9}
+          title="Mes Locations"
+          totalCount={nbBails + Math.max(1, Math.round(nbBails * 0.15))}
           items={[
-            { label: "Offres d'achats", count: 6 },
-            { label: 'Compromis', count: 3 },
+            { label: 'Location en cours', count: nbBails },
+            {
+              label: 'Préavis de sortie · échéance',
+              count: Math.max(1, Math.round(nbBails * 0.15)),
+            },
           ]}
         />
         <MenuCard

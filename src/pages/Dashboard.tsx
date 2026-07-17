@@ -19,6 +19,7 @@ import ChartSlot, {
   type ChartShape,
 } from '../components/dashboard/ChartSlot'
 import RecapTables from '../components/dashboard/RecapTables'
+import AnnotationSynthesis from '../components/dashboard/AnnotationSynthesis'
 import KpiDetailModal, {
   type KpiKey,
 } from '../components/dashboard/KpiDetailModal'
@@ -336,6 +337,9 @@ export default function DashboardPage() {
           </span>
         </div>
       </div>
+
+      {/* Synthèse des annotations + génération de rapport */}
+      <AnnotationSynthesis />
 
       <KpiDetailModal
         kpiKey={openKpi}
