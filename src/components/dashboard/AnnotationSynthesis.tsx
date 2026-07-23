@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Download, FileText, Trash2 } from 'lucide-react'
+import jsPDF from 'jspdf'
 import { RATING_CONFIG, useAnnotations } from '../../hooks/useAnnotations'
 
 // Correspondance entre les clés d'annotation et un libellé humain
@@ -43,33 +44,354 @@ export default function AnnotationSynthesis() {
   }, {})
 
   const generateReport = () => {
-    const now = new Date().toLocaleString('fr-FR')
-    const lines: string[] = [
-      `# Compte-rendu de tableau de bord`,
-      `_Généré le ${now}_`,
-      ``,
-      `## Synthèse (${entries.length} annotation${entries.length > 1 ? 's' : ''})`,
-      ``,
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+    const pageWidth = doc.internal.pageSize.getWidth()
+    const pageHeight = doc.internal.pageSize.getHeight()
+    const marginX = 48
+    const contentWidth = pageWidth - marginX * 2
+    let y = 130
+
+    // Palette
+    const COLORS = {
+      brand: [37, 99, 235] as [number, number, number],
+      brandDark: [30, 64, 175] as [number, number, number],
+      text: [15, 23, 42] as [number, number, number],
+      muted: [100, 116, 139] as [number, number, number],
+      subtle: [148, 163, 184] as [number, number, number],
+      panel: [248, 250, 252] as [number, number, number],
+      border: [226, 232, 240] as [number, number, number],
+    }
+    const RATING_COLORS: Record<string, [number, number, number]> = {
+      excellent: [217, 119, 6], // amber
+      bon: [16, 185, 129], // emerald
+      moyen: [234, 88, 12], // orange
+      insuffisant: [225, 29, 72], // rose
+      preoccupant: [185, 28, 28], // red
+    }
+
+    // ==== Regroupement par section d'origine ====
+    const SECTIONS = [
+      {
+        title: 'Bailleur — Exploitation',
+        subtitle: 'Section « Bailleur » du tableau de bord',
+        keys: [
+          'kpi:prop-contacts',
+          'kpi:prop-actionCo',
+          'kpi:prop-estimations',
+          'kpi:prop-taux',
+          'kpi:prop-mandats',
+        ],
+      },
+      {
+        title: 'Locataire — Exploitation',
+        subtitle: 'Section « Locataire » du tableau de bord',
+        keys: [
+          'kpi:acq-contacts',
+          'kpi:acq-actionCo',
+          'kpi:acq-visites',
+          'kpi:acq-taux',
+          'kpi:acq-offres',
+        ],
+      },
+      {
+        title: 'Pipeline commercial',
+        subtitle: 'Entonnoir de conversion',
+        keys: ['funnel'],
+      },
+      {
+        title: 'Récapitulatifs',
+        subtitle: 'Comparatif conseiller · agence · réseau',
+        keys: ['conseiller', 'agence', 'reseau'],
+      },
     ]
-    for (const [key, ann] of entries) {
-      const label = ANNOTATION_LABELS[key] ?? key
-      const cfg = RATING_CONFIG[ann.rating]
-      lines.push(`### ${cfg.emoji} ${label} — ${cfg.label}`)
-      if (ann.observation) lines.push(ann.observation)
-      lines.push(``)
+    const knownKeys = new Set(SECTIONS.flatMap((s) => s.keys))
+    const orphanKeys = entries
+      .map(([k]) => k)
+      .filter((k) => !knownKeys.has(k))
+    if (orphanKeys.length) {
+      SECTIONS.push({
+        title: 'Autres',
+        subtitle: 'Éléments annotés hors sections principales',
+        keys: orphanKeys,
+      })
     }
+
+    const ensureSpace = (needed: number) => {
+      if (y + needed > pageHeight - 60) {
+        doc.addPage()
+        drawHeaderBand(false)
+        y = 100
+      }
+    }
+
+    // ==== En-tête ====
+    function drawHeaderBand(isCover: boolean) {
+      const h = isCover ? 130 : 70
+      doc.setFillColor(...COLORS.brandDark)
+      doc.rect(0, 0, pageWidth, h, 'F')
+      doc.setFillColor(...COLORS.brand)
+      doc.rect(0, h - 6, pageWidth, 6, 'F')
+
+      doc.setTextColor(255, 255, 255)
+      doc.setFont('helvetica', 'bold')
+      if (isCover) {
+        doc.setFontSize(9)
+        doc.text('BOB · TABLEAU DE BORD', marginX, 32)
+        doc.setFontSize(24)
+        doc.text('Compte-rendu d\'analyse', marginX, 62)
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(11)
+        doc.text(
+          `${entries.length} indicateur${entries.length > 1 ? 's' : ''} annoté${entries.length > 1 ? 's' : ''} · Généré le ${new Date().toLocaleString('fr-FR')}`,
+          marginX,
+          88,
+        )
+      } else {
+        doc.setFontSize(9)
+        doc.text('BOB · TABLEAU DE BORD', marginX, 26)
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(10)
+        doc.text('Compte-rendu d\'analyse', marginX, 44)
+      }
+      doc.setTextColor(...COLORS.text)
+    }
+    drawHeaderBand(true)
+
+    // ==== Panneau « Répartition » ====
+    const rrX = marginX
+    const rrY = y
+    const rrH = 66
+    doc.setFillColor(...COLORS.panel)
+    doc.setDrawColor(...COLORS.border)
+    doc.roundedRect(rrX, rrY, contentWidth, rrH, 8, 8, 'FD')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9)
+    doc.setTextColor(...COLORS.muted)
+    doc.text('RÉPARTITION DES NIVEAUX', rrX + 16, rrY + 20)
+
+    // Bloc de compteurs
+    const ratingOrder = ['excellent', 'bon', 'moyen', 'insuffisant', 'preoccupant']
+    const ratingLabels: Record<string, string> = {
+      excellent: 'Excellent',
+      bon: 'Bon',
+      moyen: 'Moyen',
+      insuffisant: 'Insuffisant',
+      preoccupant: 'Préoccupant',
+    }
+    const cellW = (contentWidth - 32) / 5
+    ratingOrder.forEach((r, i) => {
+      const n = counts[r] || 0
+      const cx = rrX + 16 + cellW * i
+      const rc = RATING_COLORS[r]
+      // pastille couleur
+      doc.setFillColor(rc[0], rc[1], rc[2])
+      doc.circle(cx + 6, rrY + 42, 4, 'F')
+      // valeur
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(14)
+      doc.setTextColor(...COLORS.text)
+      doc.text(String(n), cx + 16, rrY + 46)
+      // libellé
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(...COLORS.muted)
+      doc.text(ratingLabels[r], cx + 16, rrY + 58)
+    })
+
+    y = rrY + rrH + 20
+
+    // ==== Sections ====
+    for (const section of SECTIONS) {
+      const sectionEntries = section.keys
+        .map((k) => [k, annotations[k]] as const)
+        .filter(([, a]) => Boolean(a))
+      if (sectionEntries.length === 0) continue
+
+      ensureSpace(50)
+
+      // Bandeau de section
+      doc.setFillColor(...COLORS.brand)
+      doc.rect(marginX, y, 3, 30, 'F')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(13)
+      doc.setTextColor(...COLORS.text)
+      doc.text(section.title, marginX + 12, y + 12)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9)
+      doc.setTextColor(...COLORS.muted)
+      doc.text(section.subtitle, marginX + 12, y + 26)
+
+      // Badge du nombre à droite
+      const badge = `${sectionEntries.length} annotation${sectionEntries.length > 1 ? 's' : ''}`
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      const bw = doc.getTextWidth(badge) + 16
+      doc.setFillColor(...COLORS.brand)
+      doc.roundedRect(pageWidth - marginX - bw, y + 8, bw, 16, 8, 8, 'F')
+      doc.setTextColor(255, 255, 255)
+      doc.text(badge, pageWidth - marginX - bw / 2, y + 19, {
+        align: 'center',
+      })
+
+      y += 44
+
+      // Cartes de la section
+      for (const [key, ann] of sectionEntries) {
+        if (!ann) continue
+        const label = ANNOTATION_LABELS[key] ?? key
+        const cfg = RATING_CONFIG[ann.rating]
+        const rc = RATING_COLORS[ann.rating] ?? [148, 163, 184]
+
+        const obs = ann.observation ?? ''
+        const wrappedObs = obs
+          ? (doc.splitTextToSize(obs, contentWidth - 44) as string[])
+          : []
+
+        const cardH =
+          38 + (wrappedObs.length ? wrappedObs.length * 12 + 14 : 0) + 14
+        ensureSpace(cardH + 10)
+
+        // Carte
+        doc.setFillColor(255, 255, 255)
+        doc.setDrawColor(...COLORS.border)
+        doc.roundedRect(marginX, y, contentWidth, cardH, 8, 8, 'FD')
+        // Bande latérale colorée
+        doc.setFillColor(rc[0], rc[1], rc[2])
+        doc.roundedRect(marginX, y, 5, cardH, 2, 2, 'F')
+
+        // Origine (mini-tag)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(7)
+        doc.setTextColor(...COLORS.subtle)
+        doc.text(section.title.toUpperCase(), marginX + 16, y + 15)
+
+        // Titre principal
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(12)
+        doc.setTextColor(...COLORS.text)
+        doc.text(label, marginX + 16, y + 30)
+
+        // Badge du rating (pilule colorée à droite)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(9)
+        const badgeLabel = cfg.label.toUpperCase()
+        const badgeW = doc.getTextWidth(badgeLabel) + 20
+        doc.setFillColor(rc[0], rc[1], rc[2])
+        doc.roundedRect(
+          pageWidth - marginX - badgeW - 12,
+          y + 16,
+          badgeW,
+          18,
+          9,
+          9,
+          'F',
+        )
+        doc.setTextColor(255, 255, 255)
+        doc.text(
+          badgeLabel,
+          pageWidth - marginX - badgeW / 2 - 12,
+          y + 28,
+          { align: 'center' },
+        )
+
+        // Observation
+        if (wrappedObs.length) {
+          doc.setDrawColor(...COLORS.border)
+          doc.line(marginX + 16, y + 42, pageWidth - marginX - 16, y + 42)
+          doc.setFont('helvetica', 'italic')
+          doc.setFontSize(7)
+          doc.setTextColor(...COLORS.subtle)
+          doc.text('OBSERVATION', marginX + 16, y + 54)
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(10)
+          doc.setTextColor(...COLORS.muted)
+          let oy = y + 66
+          for (const line of wrappedObs) {
+            doc.text(line, marginX + 16, oy)
+            oy += 12
+          }
+        }
+
+        // Date discrète en bas de carte
+        try {
+          const d = new Date(ann.updatedAt)
+          const dLabel = `Annoté le ${d.toLocaleDateString('fr-FR')} à ${d
+            .toLocaleTimeString('fr-FR')
+            .slice(0, 5)}`
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(7)
+          doc.setTextColor(...COLORS.subtle)
+          doc.text(dLabel, pageWidth - marginX - 16, y + cardH - 6, {
+            align: 'right',
+          })
+        } catch {
+          /* ignore */
+        }
+
+        y += cardH + 10
+      }
+
+      y += 8
+    }
+
+    // ==== Observation finale ====
     if (finalObs.trim()) {
-      lines.push(`## Observation finale`)
-      lines.push(finalObs.trim())
-      lines.push(``)
+      const wrapped = doc.splitTextToSize(
+        finalObs.trim(),
+        contentWidth - 32,
+      ) as string[]
+      const blockH = 48 + wrapped.length * 13
+      ensureSpace(blockH + 12)
+
+      doc.setFillColor(239, 246, 255)
+      doc.setDrawColor(191, 219, 254)
+      doc.roundedRect(marginX, y, contentWidth, blockH, 8, 8, 'FD')
+
+      doc.setFillColor(...COLORS.brand)
+      doc.roundedRect(marginX, y, 5, blockH, 2, 2, 'F')
+
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(...COLORS.brandDark)
+      doc.text('OBSERVATION FINALE', marginX + 16, y + 18)
+
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(11)
+      doc.setTextColor(...COLORS.text)
+      let oy = y + 38
+      for (const line of wrapped) {
+        doc.text(line, marginX + 16, oy)
+        oy += 13
+      }
+      y += blockH + 12
     }
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `tableau-de-bord-${new Date().toISOString().slice(0, 10)}.md`
-    a.click()
-    URL.revokeObjectURL(url)
+
+    // ==== Pied de page (paginé) ====
+    const total = doc.getNumberOfPages()
+    for (let i = 1; i <= total; i++) {
+      doc.setPage(i)
+      doc.setDrawColor(...COLORS.border)
+      doc.line(marginX, pageHeight - 40, pageWidth - marginX, pageHeight - 40)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(...COLORS.muted)
+      doc.text('BOB', marginX, pageHeight - 24)
+      doc.setFont('helvetica', 'normal')
+      doc.text(
+        'Compte-rendu de tableau de bord',
+        marginX + 24,
+        pageHeight - 24,
+      )
+      doc.setTextColor(...COLORS.subtle)
+      doc.text(
+        `Page ${i} / ${total}`,
+        pageWidth - marginX,
+        pageHeight - 24,
+        { align: 'right' },
+      )
+    }
+
+    doc.save(`tableau-de-bord-${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 
   return (
